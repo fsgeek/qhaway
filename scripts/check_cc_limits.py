@@ -13,6 +13,7 @@ Exit 0 if the caps match qhaway's, 1 if they differ, 2 if they can't be found
 or measured (check by hand).
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -50,11 +51,15 @@ def _loaded_lines(claude, lines):
         (store / "memory" / "probe.md").write_text(
             "---\nname: probe\ntype: project\ndescription: probe\n---\nprobe\n", encoding="utf-8")
         # No user settings (so no hooks, qhaway's included) and no MCP servers.
+        # Auto-memory on: cloud sandboxes (the watch routine's) turn it off.
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "CLAUDE_BG_AUTO_MEMORY_OFF")}
         run = subprocess.run([str(claude), "-p", "Reply with just OK.", "--model", "haiku",
                               "--setting-sources", "project,local",
+                              "--settings", '{"autoMemoryEnabled": true}',
                               "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}'],
-                             cwd=workdir, stdin=subprocess.DEVNULL, capture_output=True,
-                             text=True, timeout=300)
+                             cwd=workdir, env=env, stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=300)
         if run.returncode != 0:
             said = " ".join((run.stderr or run.stdout).split())[:200]
             return None, f"claude -p exited {run.returncode}: {said}"
