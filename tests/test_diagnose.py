@@ -37,10 +37,10 @@ def test_line_cap_names_the_entries_past_the_cut(tmp_path, capsys):
     assert "52 entries are past the cut" in out  # lines 201-252 = entries 198-249
 
 
-def test_byte_cap_cuts_before_the_line_cap(tmp_path, capsys):
-    _memory(tmp_path, 190, width=200)  # 192 lines, ~44KB
+def test_character_cap_cuts_before_the_line_cap(tmp_path, capsys):
+    _memory(tmp_path, 190, width=200)  # 192 lines, ~44,000 characters
     rc, out = _run(["diagnose", "--dir", str(tmp_path)], capsys)
-    assert "byte limit" in out
+    assert "character limit" in out
     assert "not loaded" in out
 
 
