@@ -2,7 +2,7 @@
 
 All notable changes to qhaway are listed here; every version is published on [PyPI](https://pypi.org/project/qhaway/).
 
-## [Unreleased]
+## [0.8.1] - 2026-12-08
 
 ### Fixed
 
