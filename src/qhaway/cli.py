@@ -43,7 +43,8 @@ def build_parser() -> argparse.ArgumentParser:
     diagnose.add_argument("--dir", help="memory directory (or its MEMORY.md); default: this "
                           "project's, as Claude Code names it from the current directory")
     diagnose.add_argument("--lines", type=int, help="line limit (default: Claude Code's)")
-    diagnose.add_argument("--bytes", type=int, help="byte limit (default: Claude Code's)")
+    diagnose.add_argument("--chars", "--bytes", dest="chars", type=int,
+                          help="character limit (default: Claude Code's)")
     for command, aliases in (("init", ["install"]), ("uninstall", [])):
         p = sub.add_parser(command, aliases=aliases)
         p.add_argument("--host", choices=("claude", "codex"), default="claude")
@@ -71,7 +72,7 @@ def main(args: list[str] | None = None) -> int:
         return _setup_cmd(ns.command)
 
     if ns.command == "diagnose":
-        return _diagnose(ns.dir, ns.lines or LOADER_LINES, ns.bytes or LOADER_BYTES)
+        return _diagnose(ns.dir, ns.lines or LOADER_LINES, ns.chars or LOADER_CHARS)
 
     directory = _resolve_dir(ns)
     if directory is None:
@@ -222,15 +223,21 @@ def _session(which: str) -> int:
 
 
 # Claude Code's MEMORY.md load caps: the first 200 lines, and at most 25,000
-# bytes cut at the last newline within the limit. Read from Claude Code 2.1.304's
-# own code on 2026-10-20 (`cp="MEMORY.md",mF=200,Ule=25000`);
+# characters, cut at the last newline at or before that point. Characters are
+# JavaScript string length (UTF-16 units), not bytes: read from 2.1.337's code
+# (`R.lastIndexOf("\n",25000)` on a string) and measured on 2.1.339 on 2026-12-08.
 # scripts/check_cc_limits.py re-checks an installed build.
 LOADER_LINES = 200
-LOADER_BYTES = 25_000
+LOADER_CHARS = 25_000
 _ENTRY = re.compile(r"^\s*- \[(.+?)\]\(")
 
 
-def _diagnose(explicit_dir: str | None, max_lines: int, max_bytes: int) -> int:
+def _js_length(text: str) -> int:
+    """Length as JavaScript counts it: UTF-16 units, so astral characters count twice."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _diagnose(explicit_dir: str | None, max_lines: int, max_chars: int) -> int:
     """Report whether Claude Code's loader cuts MEMORY.md, and which entries it
     loses. Reads only: no reconcile, no database, and no store adoption (the
     pure memory_dir_for, not paths.resolve), so it is safe on any store."""
@@ -246,31 +253,33 @@ def _diagnose(explicit_dir: str | None, max_lines: int, max_bytes: int) -> int:
         sys.stdout.write(f"No MEMORY.md at {memory_file}. Pass --dir to point at a memory directory.\n")
         return 1
 
-    lines = memory_file.read_bytes().splitlines(keepends=True)
-    total_bytes = sum(len(line) for line in lines)
-    by_bytes, used = 0, 0
+    raw = memory_file.read_bytes()
+    lines = raw.decode("utf-8", "replace").splitlines(keepends=True)
+    total_chars = sum(_js_length(line) for line in lines)
+    # Claude Code cuts at the last newline at or before index max_chars, so a
+    # line is kept when its newline (its last character) falls at or before it.
+    by_chars, used = 0, 0
     for line in lines:
-        if used + len(line) > max_bytes:
+        if used + _js_length(line) - 1 > max_chars:
             break
-        used += len(line)
-        by_bytes += 1
-    loaded = min(len(lines), max_lines, by_bytes)
+        used += _js_length(line)
+        by_chars += 1
+    loaded = min(len(lines), max_lines, by_chars)
     out = [
         f"{memory_file}",
-        f"MEMORY.md: {total_bytes:,} bytes, {len(lines)} lines.",
+        f"MEMORY.md: {total_chars:,} characters ({len(raw):,} bytes), {len(lines)} lines.",
     ]
-    if (max_lines, max_bytes) == (LOADER_LINES, LOADER_BYTES):
-        out.append(f"Claude Code loads the first {max_lines} lines, up to {max_bytes:,} bytes "
-                   "(Claude Code 2.1.304's limits, as recorded by qhaway). Claude Desktop "
-                   "reads less; pass --bytes to check against another limit.")
+    if (max_lines, max_chars) == (LOADER_LINES, LOADER_CHARS):
+        out.append(f"Claude Code loads the first {max_lines} lines, up to {max_chars:,} characters "
+                   "(Claude Code 2.1.339's limits as recorded by qhaway, which measured them). To check against "
+                   "another loader's limits, pass --chars and --lines.")
     else:
-        out.append(f"Checking against the first {max_lines} lines, up to {max_bytes:,} bytes.")
+        out.append(f"Checking against the first {max_lines} lines, up to {max_chars:,} characters.")
     if loaded == len(lines):
         out.append("Within both limits: nothing is cut.")
     else:
-        limit = "byte" if by_bytes < min(len(lines), max_lines) else "line"
-        lost = [m.group(1) for raw in lines[loaded:]
-                if (m := _ENTRY.match(raw.decode("utf-8", "replace")))]
+        limit = "character" if by_chars < min(len(lines), max_lines) else "line"
+        lost = [m.group(1) for line in lines[loaded:] if (m := _ENTRY.match(line))]
         out.append(f"{len(lines) - loaded} of {len(lines)} lines are not loaded "
                    f"(cut by the {limit} limit after line {loaded}).")
         if lost:

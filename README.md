@@ -74,10 +74,11 @@ same way, from the folder you run it in (not a subfolder). To check a memory
 folder directly, pass `--dir /path/to/memory` (or the path of its `MEMORY.md`).
 
 It reads `MEMORY.md` and says whether Claude Code loads all of it (Claude Code
-loads the first 200 lines, up to 25,000 bytes) and, if not, which entries fall
-past the cut. It only reads; nothing is written. If your index is being cut,
-the Install section below is the fix. To check against another loader's
-limits, pass `--bytes` and `--lines`.
+loads the first 200 lines, up to 25,000 characters, counted as JavaScript counts
+them, so an emoji counts twice) and, if not, which entries fall past the cut. It
+only reads; nothing is written. If your index is being cut, the Install section
+below is the fix. To check against another loader's limits, pass `--chars` and
+`--lines`.
 
 ## Install
 

@@ -2,6 +2,13 @@
 
 All notable changes to qhaway are listed here; every version is published on [PyPI](https://pypi.org/project/qhaway/).
 
+## [Unreleased]
+
+### Fixed
+
+- `qhaway diagnose` measures `MEMORY.md` in characters, as Claude Code does, not in bytes. Claude Code's 25,000 limit is a JavaScript string length (UTF-16 units): read from 2.1.337's code and measured on 2.1.339. An index with many non-ASCII characters (an em dash is 3 bytes but 1 character) was reported as cut earlier than it is. A line ending exactly at the limit now counts as loaded, as it does in Claude Code. The flag is now `--chars`; `--bytes` still works. qhaway's own index budgets are in bytes, which never undercount characters, so the indexes it writes were never at risk.
+- `scripts/check_cc_limits.py` works on Claude Code builds that ship no readable source (2.1.339 onward). With `--probe` it runs two short headless sessions against crafted `MEMORY.md` files and reads, from the transcript, how much was loaded. On 2.1.339: 200 lines, and a character cap between 24,825 and 25,123, consistent with 25,000.
+
 ## [0.8.0] - 2026-10-27
 
 ### Changed
