@@ -44,6 +44,7 @@ FAKE_CLAUDE = """#!/usr/bin/env python3
 import json, os, re, sys
 from pathlib import Path
 if os.environ.get("FAKE_FAIL"):
+    sys.stderr.write("fake failure: not logged in\\n")
     sys.exit(1)
 lines_cap, chars_cap = int(os.environ["FAKE_LINES"]), int(os.environ["FAKE_CHARS"])
 slug = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
@@ -107,6 +108,13 @@ def test_a_failed_probe_is_not_a_pass(tmp_path):
     r, home = _probe(tmp_path, 200, 25000, fail=True)
     assert r.returncode == 2
     assert list((home / ".claude" / "projects").iterdir()) == []
+
+
+@needs_posix
+def test_a_failed_probe_says_why(tmp_path):
+    r, _ = _probe(tmp_path, 200, 25000, fail=True)
+    assert "exited 1" in r.stdout
+    assert "fake failure" in r.stdout  # the start of claude's own error output
 
 
 def test_without_probe_an_unreadable_build_still_exits_2(tmp_path):
