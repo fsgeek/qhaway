@@ -47,6 +47,11 @@ if os.environ.get("FAKE_FAIL"):
     sys.stderr.write("fake failure: not logged in\\n")
     sys.exit(1)
 lines_cap, chars_cap = int(os.environ["FAKE_LINES"]), int(os.environ["FAKE_CHARS"])
+automem_on = '"autoMemoryEnabled": true' in " ".join(sys.argv)
+if os.environ.get("CLAUDE_CODE_DISABLE_AUTO_MEMORY") and not automem_on:
+    sys.exit(0)  # a session with auto-memory off: no MEMORY.md load, no transcript row
+if os.environ.get("CLAUDE_CODE_DISABLE_AUTO_MEMORY") or os.environ.get("CLAUDE_BG_AUTO_MEMORY_OFF"):
+    sys.exit(0)  # the variables win over settings, as far as the probe can tell
 slug = re.sub(r"[^A-Za-z0-9]", "-", os.getcwd())
 project = Path.home() / ".claude" / "projects" / slug
 text = (project / "memory" / "MEMORY.md").read_text("utf-8").strip()
@@ -67,7 +72,7 @@ print("OK")
 needs_posix = pytest.mark.skipif(sys.platform == "win32", reason="the fake claude is a #! script")
 
 
-def _probe(tmp_path, lines, chars, fail=False):
+def _probe(tmp_path, lines, chars, fail=False, extra_env=None):
     home = tmp_path / "home"
     (home / ".claude" / "projects").mkdir(parents=True)
     fake = tmp_path / "claude"
@@ -76,6 +81,7 @@ def _probe(tmp_path, lines, chars, fail=False):
     env = {**os.environ, "HOME": str(home), "FAKE_LINES": str(lines), "FAKE_CHARS": str(chars)}
     if fail:
         env["FAKE_FAIL"] = "1"
+    env.update(extra_env or {})
     r = subprocess.run([sys.executable, str(SCRIPT), "--probe", str(fake)],
                        capture_output=True, text=True, env=env)
     return r, home
@@ -123,3 +129,12 @@ def test_without_probe_an_unreadable_build_still_exits_2(tmp_path):
     r = subprocess.run([sys.executable, str(SCRIPT), str(fake)], capture_output=True, text=True)
     assert r.returncode == 2
     assert "--probe" in r.stdout
+
+
+@needs_posix
+def test_probe_turns_auto_memory_on_where_the_environment_turned_it_off(tmp_path):
+    # Cloud sessions (the watch routine's sandbox) run with auto-memory off, so a
+    # plain `claude -p` loads no MEMORY.md and there is nothing to measure.
+    r, _ = _probe(tmp_path, 200, 25000, extra_env={"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+                                                   "CLAUDE_BG_AUTO_MEMORY_OFF": "1"})
+    assert r.returncode == 0, r.stdout + r.stderr
