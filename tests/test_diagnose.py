@@ -93,7 +93,8 @@ def test_limits_line_says_they_are_recorded_not_read_from_your_install(tmp_path,
 
 
 def _raw(tmp_path, lines):
-    (tmp_path / "MEMORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # newline="\n": on Windows a translated \r\n would add a character per line.
+    (tmp_path / "MEMORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def test_multibyte_text_is_measured_in_characters_not_bytes(tmp_path, capsys):

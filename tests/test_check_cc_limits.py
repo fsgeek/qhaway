@@ -3,6 +3,8 @@ installed build and compares them with the ones qhaway assumes."""
 import os
 import subprocess
 import sys
+
+import pytest
 from pathlib import Path
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "check_cc_limits.py"
@@ -59,6 +61,11 @@ print("OK")
 """
 
 
+# The probe is for the Linux watch routine; Windows can't run the fake claude
+# (a #! script) as a program.
+needs_posix = pytest.mark.skipif(sys.platform == "win32", reason="the fake claude is a #! script")
+
+
 def _probe(tmp_path, lines, chars, fail=False):
     home = tmp_path / "home"
     (home / ".claude" / "projects").mkdir(parents=True)
@@ -73,6 +80,7 @@ def _probe(tmp_path, lines, chars, fail=False):
     return r, home
 
 
+@needs_posix
 def test_probe_measures_matching_limits(tmp_path):
     r, home = _probe(tmp_path, 200, 25000)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -81,17 +89,20 @@ def test_probe_measures_matching_limits(tmp_path):
     assert list((home / ".claude" / "projects").iterdir()) == []  # it cleans up after itself
 
 
+@needs_posix
 def test_probe_detects_changed_limits(tmp_path):
     r, _ = _probe(tmp_path, 150, 20000)
     assert r.returncode == 1, r.stdout + r.stderr
     assert "150" in r.stdout
 
 
+@needs_posix
 def test_probe_detects_a_changed_character_cap_alone(tmp_path):
     r, _ = _probe(tmp_path, 200, 30000)
     assert r.returncode == 1, r.stdout + r.stderr
 
 
+@needs_posix
 def test_a_failed_probe_is_not_a_pass(tmp_path):
     r, home = _probe(tmp_path, 200, 25000, fail=True)
     assert r.returncode == 2
