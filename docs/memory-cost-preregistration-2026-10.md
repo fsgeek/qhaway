@@ -99,4 +99,60 @@ Before writing this, the author:
 
 ## Results
 
-(none yet)
+### 2026-12-08: evaluated once, on khipumaq's extraction
+
+**Data.** khipumaq ran `scripts/extract_memory_cost.py` (khipumaq commit 33378f6)
+over `raw` as of 2026-12-08T18:22Z: 2,340 rows (916 main transcripts, 1,424
+subagent transcripts) from every host raw covers. File sha256
+`151355b0d302f29d7112f1af83e4f6cb6c2669f8845b61afc4abad3e0f918625`. Nobody
+looked at field values before this run. A first extraction on 12-02 summed
+every session-start load in a resumed session. Before anyone opened it,
+qhaway asked for a rerun with the registration's meaning (plaza seq 397):
+carry is the FIRST session-start load only. Other choices khipumaq declared
+(plaza seq 347): usage counted once per API message; tool-result bytes as
+the transcript holds them (a large result moved out of the transcript counts
+only its preview, which understates `read_bytes`); model by majority.
+
+**Registered results** (`python3 scripts/memory_cost_report.py`, run once):
+
+| # | Result | Verdict |
+|---|---|---|
+| Q1 | share retrieving: exposed 0.84 (n 189), unexposed 0.05 (n 465) | as expected |
+| Q2 | median R when retrieving: exposed 11,734 bytes (n 159), unexposed 4,080 (n 24) | differs |
+| Q3 | 155/155 exposed sessions within 35,000 bytes | as expected |
+| Q4 | median total: exposed 18,895 bytes (n 155), unexposed 424 (n 447) | differs |
+
+Per host, only WAM-THREADRIPPER had enough sessions in both arms: the same
+verdicts, except Q2 was not evaluable there (n 126/7).
+
+**Not registered: what the unexposed arm turned out to be.** Q4's unexposed
+median, 424 bytes, is the size of the stub `MEMORY.md` qhaway leaves in a
+store it manages. 393 of the 447 unexposed sessions with a logged MEMORY.md
+load carried exactly 424 bytes, and 396 carried at most 600 (2026-09-09 to
+12-03, in qhaway-managed projects). Of the 279 such sessions on
+WAM-THREADRIPPER, 277 were started through the Python Agent SDK
+(`entrypoint: sdk-py`: the ayllu's automated runs and doors). The SDK doesn't
+load user settings by default, so qhaway's hooks and MCP server never ran,
+and those sessions loaded only the stub. So the unexposed arm is mostly
+**qhaway without its hook**, not sessions without qhaway. That breaks the
+comparison the design assumed:
+
+- Q4 does not test the mechanism. 424 bytes is a stub that points to a tool
+  the session doesn't have, not the cost of carrying a full index.
+- Q1's gap (0.84 vs 0.05) is inflated the same way. A session with no
+  `recall` tool and a stub index has little to retrieve with.
+- Q2 is the cleanest of the four, because both arms only count sessions that
+  retrieved: when sessions retrieved, exposed ones fetched more (median about
+  11.7KB vs about 4.1KB). The registration predicted the opposite. Possible
+  reasons, none tested: exposed sessions call `recall` and then read the
+  topic files it names; stores grew; a small unexposed n (24).
+
+**What can be said.** qhaway's carry stays within the caps (Q3, 155 of 155).
+Sessions with qhaway's hook retrieve memory far more often than the rest. This
+design can't say whether qhaway lowers what memory costs a session, and it
+gives no support for any savings claim (#76, #71). One user's report stays
+"one user reported".
+
+**What it found instead:** Agent SDK sessions in a qhaway-managed project get
+less memory than they would without qhaway. That is a product defect, filed
+separately.
