@@ -185,7 +185,8 @@ def test_old_forms_with_bare_windows_and_absolute_uvx_are_upgraded(tmp_path, whi
 
     assert setup.install(s) == "updated"
 
-    assert _read(s)["hooks"]["SessionStart"][0]["hooks"][0]["command"] == f"{uvx} --isolated qhaway session-start"
+    # Windows paths come back with forward slashes, quoted for the space: see test_windows_hook_paths.
+    assert _read(s)["hooks"]["SessionStart"][0]["hooks"][0]["command"] == setup._hook_cmd(uvx, "start")
 
 
 def test_cli_update_message_does_not_claim_an_unchanged_half(tmp_path, which, monkeypatch, capsys):
