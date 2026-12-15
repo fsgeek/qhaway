@@ -18,6 +18,11 @@ for dir in "$HOME"/.local/share/claude/versions/*; do
     grep -qxF "$v" "$done_file" && continue
     out=$(/usr/bin/python3 "$repo/scripts/check_cc_limits.py" --probe "$dir" 2>&1)
     rc=$?
+    if [ "$rc" -ne 0 ]; then  # once again first: 2.1.345 measured 1 line on 12-10, then 200 on rerun
+        printf '%s %s exit %s (retrying): %s\n' "$(date -u +%FT%TZ)" "$v" "$rc" "$out" >> "$log"
+        out=$(/usr/bin/python3 "$repo/scripts/check_cc_limits.py" --probe "$dir" 2>&1)
+        rc=$?
+    fi
     printf '%s %s exit %s: %s\n' "$(date -u +%FT%TZ)" "$v" "$rc" "$out" >> "$log"
     if [ "$rc" -ne 0 ]; then
         body=$(printf '**Maintainer: Claude Code %s probe on the steward'"'"'s machine exited %s on %s** (qhaway-cc-probe timer). A steward should look.\n\n```\n%s\n```' \

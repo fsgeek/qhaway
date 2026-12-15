@@ -39,6 +39,9 @@ def _js_length(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+_SEEN = []  # what each probe session loaded, shown when the caps don't match
+
+
 def _loaded_lines(claude, lines):
     """Run one headless session against MEMORY.md made of `lines`. Return (n, why):
     how many of them the transcript says were loaded, or None and the reason."""
@@ -76,7 +79,8 @@ def _loaded_lines(claude, lines):
                     continue
                 for entry in attachment.get("files", []):
                     if entry.get("type") == "AutoMem":
-                        seen = set(entry.get("content", "").splitlines())
+                        _SEEN.append(entry.get("content", ""))
+                        seen = set(_SEEN[-1].splitlines())
                         return sum(1 for line in lines if line in seen), ""
         return None, "the transcript shows no MEMORY.md load (is auto-memory off here?)"
     except (OSError, subprocess.SubprocessError) as error:
@@ -136,6 +140,8 @@ def main(argv):
               f"characters (qhaway assumes {LOADER_CHARS:,} characters)")
         matches = lines == LOADER_LINES and low <= LOADER_CHARS < high
     if not matches:
+        for content in _SEEN:  # a format change looks like a tiny cap; show which
+            print(f"loaded {len(content.splitlines())} lines; first 3: {content.splitlines()[:3]!r}")
         print(f"qhaway assumes {LOADER_LINES} lines, {LOADER_CHARS} characters: update "
               "LOADER_LINES/LOADER_CHARS in src/qhaway/cli.py and the README")
         return 1
