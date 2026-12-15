@@ -2,6 +2,12 @@
 
 All notable changes to qhaway are listed here; every version is published on [PyPI](https://pypi.org/project/qhaway/).
 
+## [Unreleased]
+
+### Fixed
+
+- On Windows, the hooks failed with `C:UsersYou.localbinuvx.EXE: command not found`. Claude Code runs hook commands through Git Bash, which drops backslashes. Hook commands now carry uvx with forward slashes, quoted when the path has a space; the MCP server entry keeps the native path, since it starts without a shell. Re-running `qhaway init` repairs hooks an earlier version wrote. Found on 2026-12-12 by yanantin's steward on Tony's machine.
+
 ## [0.8.1] - 2026-12-08
 
 ### Fixed
