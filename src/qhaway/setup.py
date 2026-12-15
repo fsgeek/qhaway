@@ -23,22 +23,16 @@ MCP_NAME = "qhaway"
 # Commands qhaway wrote before --isolated (#31). Only these exact forms are
 # upgraded in place; anything else in our entries is the user's and stays.
 # The prefix must be a uvx executable (bare, or a path, possibly with spaces on
-# Windows): that is all any released installer wrote.
-_OLD_HOOK = re.compile(
-    r"^(?P<uvx>(?:.*[\\/])?uvx(?:\.exe)?) qhaway session-(?P<event>start|end)$", re.IGNORECASE
-)
+# Windows, quoted since 0.8.2): that is all any released installer wrote.
+_UVX = r'(?P<uvx>"[^"]*uvx(?:\.exe)?"|(?:[^"]*[\\/])?uvx(?:\.exe)?)'
+_HOOK = re.compile(_UVX + r" (?P<isolated>--isolated )?qhaway session-(?P<event>start|end)$", re.IGNORECASE)
 _OLD_MCP_ARGS = ["--python", "3.14", "qhaway", "serve"]
 # Any hook command qhaway has ever written, old or current. Blocks can lose the
 # "//" marker (a settings rewrite that drops unknown keys was seen in the
 # field), so qhaway's hooks are also recognized by command.
-_OURS = re.compile(
-    r"^(?:.*[\\/])?uvx(?:\.exe)? (?:--isolated )?qhaway session-(?:start|end)$", re.IGNORECASE
-)
-
-
 def _is_ours(hook) -> bool:
     command = hook.get("command") if isinstance(hook, dict) else None
-    return isinstance(command, str) and bool(_OURS.match(command))
+    return isinstance(command, str) and bool(_HOOK.match(command))
 
 
 def _is_marked(blk) -> bool:
@@ -59,12 +53,24 @@ def _block(command: str) -> dict:
 
 # --isolated: uvx otherwise prefers an installed qhaway tool (`uv tool install`)
 # over the index, freezing the hooks and server at that tool's version (#31).
+def _hook_uvx(uvx: str) -> str:
+    """uvx as a hook command needs it. Claude Code runs hooks through a shell
+    (Git Bash on Windows), which drops backslashes and splits on spaces; Windows
+    accepts forward slashes, so use those, and quote a path with a space."""
+    path = uvx.strip('"').replace("\\", "/")
+    return f'"{path}"' if " " in path else path
+
+
+def _hook_cmd(uvx: str, event: str) -> str:
+    return f"{_hook_uvx(uvx)} --isolated qhaway session-{event}"
+
+
 def _start_cmd() -> str:
-    return f"{_uvx()} --isolated qhaway session-start"
+    return _hook_cmd(_uvx(), "start")
 
 
 def _end_cmd() -> str:
-    return f"{_uvx()} --isolated qhaway session-end"
+    return _hook_cmd(_uvx(), "end")
 
 
 def _mcp_server() -> dict:
@@ -81,7 +87,8 @@ def _notice(path: Path, what: str) -> None:
 
 
 def _upgrade_hooks(settings: dict, path: Path) -> bool:
-    """Add --isolated to hook commands qhaway wrote in their old exact form."""
+    """Bring hook commands qhaway wrote in an old exact form to the current one:
+    add --isolated (#31), and write uvx so the shell keeps it (backslashes, 0.8.2)."""
     changed = False
     for event in ("SessionStart", "SessionEnd"):
         for blk in settings.get("hooks", {}).get(event, []):
@@ -89,13 +96,15 @@ def _upgrade_hooks(settings: dict, path: Path) -> bool:
                 continue
             for hook in blk.get("hooks", []):
                 command = hook.get("command") if isinstance(hook, dict) else None
-                if not isinstance(command, str) or "--isolated" in command:
+                if not isinstance(command, str):
                     continue
-                match = _OLD_HOOK.match(command)
+                match = _HOOK.match(command)
                 if match:
-                    hook["command"] = f"{match['uvx']} --isolated qhaway session-{match['event']}"
-                    changed = True
-                elif _is_marked(blk):
+                    current = _hook_cmd(match["uvx"], match["event"])
+                    if command != current:
+                        hook["command"] = current
+                        changed = True
+                elif _is_marked(blk) and "--isolated" not in command:
                     _notice(path, "hook")
     return changed
 
