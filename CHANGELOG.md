@@ -6,6 +6,7 @@ All notable changes to qhaway are listed here; every version is published on [Py
 
 ### Fixed
 
+- Agent SDK sessions, which don't load user settings by default, got only the `MEMORY.md` stub, and it told them to call `recall()`, a tool they don't have ([#99](https://github.com/fsgeek/qhaway/issues/99)). The stub now also says that, without the tool, the memories are the `.md` files in the memory directory, and that passing `setting_sources` including `"user"` gives an SDK session qhaway itself. In a hookless `claude -p` test session, Haiku found a memory with either stub, because Claude Code names the memory directory itself; the change makes the stub accurate rather than rescuing stranded sessions. The stub grows from about 500 to about 790 bytes. Of the six projects asked, four said their SDK runs must not see project memory anyway (plaza seq 402, 434, 437, 451).
 - On Windows, the hooks failed with `C:UsersYou.localbinuvx.EXE: command not found`. Claude Code runs hook commands through Git Bash, which drops backslashes. Hook commands now carry uvx with forward slashes, quoted when the path has a space; the MCP server entry keeps the native path, since it starts without a shell. Re-running `qhaway init` repairs hooks an earlier version wrote. Found on 2026-12-12 by yanantin's steward on Tony's machine.
 
 ## [0.8.1] - 2026-12-08
