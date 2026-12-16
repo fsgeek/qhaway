@@ -1474,8 +1474,10 @@ def test_cli_redirect_cannot_truncate(temp_memory_dir):
     memory_file = temp_memory_dir / "MEMORY.md"
     content = memory_file.read_text(encoding="utf-8")
     
-    # Pinned budget is 24000, template must be tiny (<700 bytes; +~83 for the in-file signature)
-    assert len(content.encode("utf-8")) < 700
+    # Pinned budget is 24000, template must be tiny: hooked sessions load it
+    # beside the hook's index. Was <700; since #99 it also tells hookless
+    # sessions the files are their memory.
+    assert len(content.encode("utf-8")) < 900
     assert len(content.encode("utf-8")) < project.DEFAULT_BUDGET
 
 

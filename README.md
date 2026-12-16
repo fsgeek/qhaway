@@ -269,6 +269,19 @@ OpenCode, in `opencode.json`:
   harmless for a host that doesn't load `MEMORY.md`; for one that does, see
   `--inline-index` below.
 
+## Agent SDK sessions
+
+The Claude Agent SDK doesn't load user settings unless you ask it to, so in a
+qhaway-managed project its sessions run without qhaway's hook and MCP server.
+They still load `MEMORY.md`, which is qhaway's short stub, not the index. The
+stub tells such a session that the memories are the `.md` files in the memory
+directory, and Claude Code tells it where that directory is, so a session that
+needs a memory can find it. It won't start with the index in context, though.
+To give an SDK session the full qhaway setup, pass `setting_sources` including
+`"user"` ([#99](https://github.com/fsgeek/qhaway/issues/99)). For a run that
+shouldn't see project memory at all, such as a blind reader or an isolated
+author, leaving user settings out is the right choice.
+
 ## Hookless hosts (Claude Desktop / Cowork)
 
 **Cloud Cowork (Claude Desktop, as of November 2026) doesn't use `MEMORY.md`,

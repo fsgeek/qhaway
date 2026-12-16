@@ -22,6 +22,13 @@ REDIRECT_TEMPLATE = (
     "Your memory lives in a database, not this file. Use the MCP tools:\n\n"
     "- `recall(type?, role?, status?)` — read your memory (omit args for the working set)\n"
     "- `remember(type, title, body, ...)` — write a memory\n\n"
+    # A hookless session (Agent SDK without user settings) loads only this file
+    # and has no recall(). Claude Code already names the memory directory, so
+    # say only that the files are the memory (#99).
+    "**No `recall()` tool?** Then this session has no qhaway hook or MCP server (an Agent "
+    "SDK session without user settings, for example). The memories are still the `.md` "
+    "files in this directory; read them directly. For qhaway in the SDK, pass "
+    "`setting_sources` including `\"user\"`.\n\n"
     "Do not hand-edit this file; it is managed by qhaway and is read-only.\n"
 )
 
