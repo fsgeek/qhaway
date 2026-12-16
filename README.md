@@ -277,8 +277,12 @@ They still load `MEMORY.md`, which is qhaway's short stub, not the index. The
 stub tells such a session that the memories are the `.md` files in the memory
 directory, and Claude Code tells it where that directory is, so a session that
 needs a memory can find it. It won't start with the index in context, though.
-To give an SDK session the full qhaway setup, pass `setting_sources` including
-`"user"` ([#99](https://github.com/fsgeek/qhaway/issues/99)). For a run that
+To give an SDK session the full qhaway setup, include `"user"` in the
+`setting_sources` option (in Python, `ClaudeAgentOptions(setting_sources=["user",
+"project", "local"])`): qhaway's hooks live in your user settings. Checked with
+the CLI's equivalent, `claude -p --setting-sources user,project,local`, which
+got both the hook's index and `recall()`; without `user` it got neither
+([#99](https://github.com/fsgeek/qhaway/issues/99)). For a run that
 shouldn't see project memory at all, such as a blind reader or an isolated
 author, leaving user settings out is the right choice.
 
@@ -321,7 +325,7 @@ Support/Claude/`; Windows: `%APPDATA%\Claude\`):
   "mcpServers": {
     "qhaway": {
       "command": "uvx",
-      "args": ["--python", "3.14", "qhaway", "serve",
+      "args": ["--isolated", "--python", "3.14", "qhaway", "serve",
                "--dir", "/path/to/the/space/memory",
                "--inline-index", "--budget", "3400"]
     }
@@ -400,7 +404,7 @@ feeling the same sprawl, it spreads. Propagation is the measurement.
 
 ## Status
 
-Beta (`v0.7.3`). The design is specified in
+Beta (`v0.8.2`). The design is specified in
 [`docs/superpowers/specs/2026-06-20-qhaway-mvp-design.md`](docs/superpowers/specs/2026-06-20-qhaway-mvp-design.md).
 
 ## Contributing
