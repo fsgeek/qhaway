@@ -60,6 +60,19 @@ jobs:
       - name: Build
         run: uv build
 
+      - name: The sdist is a pax tar
+        # PyPI will require pax sdists. uv_build 0.12 wrote GNU headers (0.8.3's
+        # sdist drew a warning, 2026-12-19); fail here rather than upload one.
+        run: |
+          python3 - dist/*.tar.gz <<'PY'
+          import gzip, sys
+          for f in sys.argv[1:]:
+              b = gzip.decompress(open(f, "rb").read())
+              if b[257:265] != b"ustar\x0000":
+                  sys.exit(f"{f}: not a pax/POSIX tar (magic {b[257:265]!r}); PyPI will require pax")
+              print(f"{f}: pax")
+          PY
+
       - name: Smoke-test the wheel
         run: |
           uv venv smoke-venv --python 3.14
