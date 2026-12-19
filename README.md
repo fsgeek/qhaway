@@ -193,7 +193,7 @@ source of truth.
 
 Two verbs are exposed to the model:
 
-- `recall(type?, role?, status?, limit?, query?)` — pure read; returns the
+- `recall(type?, role?, status?, limit?, query?, file?)` — pure read; returns the
   budgeted projection (omit args for the working set). `query` keeps memories
   whose title, description or filename contains every word of the query, in
   any order (case-insensitive). Only if no memory does are bodies searched, and the first line says so
@@ -202,7 +202,10 @@ Two verbs are exposed to the model:
   index lines, never bodies. Its first line gives the slice's
   size: `72 matching memories; all shown.`, or the full size in bytes and how
   many are shown. `limit` caps the entries; `limit=0` returns only the counts,
-  so a caller can see what a slice would cost before loading it.
+  so a caller can see what a slice would cost before loading it. `file` takes a
+  filename from the index (`.md` optional) and returns that one memory's full
+  text, its size on the first line, for hosts where the model can't open files
+  itself. Only the store's topic files are served.
 - `remember(type, title, body, description?, links?, supersedes?, retracts?, retracted_claim?)`
   — writes a topic file then reconciles. Pass `supersedes` naming the memory
   this one retires, and recall demotes the loser. When an earlier memory's claim

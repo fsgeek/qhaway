@@ -2,6 +2,12 @@
 
 All notable changes to qhaway are listed here; every version is published on [PyPI](https://pypi.org/project/qhaway/).
 
+## [Unreleased]
+
+### Added
+
+- `recall(file="name.md")` returns one memory's full text, its size on the first line. Until now a session got the index and had to open the file itself, which a host without file tools can't do. Asked for twice, independently: by Codex during the 2026-09-30 pilot, and by QuantumOS's steward on 2026-12-19. Only the store's own topic files are served (not `MEMORY.md`, its preinstall snapshot, or any path outside the store); an unknown name points at `recall(query=...)`.
+
 ## [0.8.2] - 2026-12-16
 
 ### Fixed
