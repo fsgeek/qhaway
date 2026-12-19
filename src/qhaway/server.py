@@ -206,7 +206,8 @@ def build_server(memory_dir: str, inline_budget=None):
         (user/feedback/project/reference), `role`, or `status`; `query` keeps
         memories whose title or description contains every term. The first line
         gives the slice's size; `limit` caps the entries (0 = counts only).
-        `file` (a filename from the index) returns that one memory's full text."""
+        `file` (a filename from the index, .md optional) returns that one
+        memory's full text instead; other arguments are then ignored."""
         return _recall_impl(type, role, status, memory_dir, reground=_reground, limit=limit,
                             query=query, file=file)
 

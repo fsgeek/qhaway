@@ -199,13 +199,15 @@ Two verbs are exposed to the model:
   any order (case-insensitive). Only if no memory does are bodies searched, and the first line says so
   (`2 memories match in body text only; all shown.`); a miss says
   `No matching memories. Bodies were searched too.` Either way the result is
-  index lines, never bodies. Its first line gives the slice's
+  index lines, never bodies (for a body, see `file` below). Its first line gives the slice's
   size: `72 matching memories; all shown.`, or the full size in bytes and how
   many are shown. `limit` caps the entries; `limit=0` returns only the counts,
   so a caller can see what a slice would cost before loading it. `file` takes a
-  filename from the index (`.md` optional) and returns that one memory's full
-  text, its size on the first line, for hosts where the model can't open files
-  itself. Only the store's topic files are served.
+  filename from the index (`.md` optional, case-sensitive) and returns that one
+  memory's full text, frontmatter included, with its size in bytes on the first
+  line: for hosts where the model can't open files itself. With `file`, the
+  other arguments are ignored. Only the store's topic files are served; any
+  other name gets an ordinary reply saying so, not an error.
 - `remember(type, title, body, description?, links?, supersedes?, retracts?, retracted_claim?)`
   — writes a topic file then reconciles. Pass `supersedes` naming the memory
   this one retires, and recall demotes the loser. When an earlier memory's claim
@@ -394,8 +396,9 @@ the index rebuilds from the files. Nothing is interpreted, merged, or lost.
 
 One pain, fixed completely: **an index too big for its loader**. qhaway keeps the index within budget
 and makes what it sets aside cheap to get back, which is why `recall` can search
-titles and descriptions, falling back to bodies when those match nothing, and always answers with
-index lines. Returning body text, deep audit, write tooling, and ranking
+titles and descriptions, falling back to bodies when those match nothing, and answers with
+index lines; a body comes back only when you name its file. Search results
+carrying body text, deep audit, write tooling, and ranking
 sophistication are deliberately *not* in this version — each is a real later
 idea, none is this version's job.
 
@@ -407,7 +410,7 @@ feeling the same sprawl, it spreads. Propagation is the measurement.
 
 ## Status
 
-Beta (`v0.8.2`). The design is specified in
+Beta (`v0.8.3`). The design is specified in
 [`docs/superpowers/specs/2026-06-20-qhaway-mvp-design.md`](docs/superpowers/specs/2026-06-20-qhaway-mvp-design.md).
 
 ## Contributing
