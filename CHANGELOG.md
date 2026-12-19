@@ -2,6 +2,12 @@
 
 All notable changes to qhaway are listed here; every version is published on [PyPI](https://pypi.org/project/qhaway/).
 
+## [Unreleased]
+
+### Changed
+
+- Source distributions are built as pax tar archives, which PyPI will require. 0.8.3's sdist had GNU-style headers and drew a warning from PyPI and TestPyPI. The release workflow downloads the latest uv, which built with `uv_build` 0.12, the newest version qhaway's pin allowed, and that version writes GNU headers. The pin is now `uv_build>=0.14,<0.15`, and the release workflow refuses to upload an sdist that isn't pax.
+
 ## [0.8.3] - 2026-12-19
 
 ### Added
